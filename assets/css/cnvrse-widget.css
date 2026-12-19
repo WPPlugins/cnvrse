@@ -1,0 +1,961 @@
+/**
+ * This file is part of Cnvrse Lite .
+ *
+ * Copyright (C) 2010-2025, Renzo Johnson (email: renzo at cnvrse.com)
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code, or visit:
+ * https://www.gnu.org/licenses/gpl-2.0.html
+*/
+
+
+/* ========================================
+	Variables & Resets
+	======================================== */
+:root {
+	--cnvrse-primary: #64c306;
+	--cnvrse-primary-hover: #54a305;
+	--cnvrse-green-start: #7ddc1f;
+	--cnvrse-green-end: #64c306;
+	--cnvrse-bg-light: #fff;
+	--cnvrse-bg-dark: #f5f7fa;
+	--cnvrse-text-dark: #2c3e50;
+	--cnvrse-text-light: #6b7280;
+	--cnvrse-border: #e5e7eb;
+	--cnvrse-shadow-sm: rgb(0 0 0 / 5%);
+	--cnvrse-shadow: rgb(0 0 0 / 8%);
+	--cnvrse-shadow-lg: rgb(0 0 0 / 12%);
+	--cnvrse-bubble-visitor: #64c306;
+	--cnvrse-bubble-admin: #f0f2f5;
+	--cnvrse-z-index: 2147483647;
+}
+
+/* ========================================
+	Utility Classes
+	======================================== */
+.cnvrse-hidden {
+	display: none !important;
+}
+
+/* Element-specific visibility (JS toggles these classes) */
+.cnvrse-window.cnvrse-visible {
+	display: flex;
+}
+
+.cnvrse-unread-badge.cnvrse-badge-visible {
+	display: flex;
+}
+
+.cnvrse-unread-badge.cnvrse-badge-hidden {
+	display: none;
+}
+
+.cnvrse-typing-indicator.cnvrse-typing-visible {
+	display: flex;
+}
+
+.cnvrse-typing-indicator.cnvrse-typing-hidden {
+	display: none;
+}
+
+.cnvrse-input-container.cnvrse-input-hidden {
+	display: none;
+}
+
+.cnvrse-input-container.cnvrse-input-visible {
+	display: block;
+}
+
+/* Emoji picker container (moved from JS inline styles) */
+.cnvrse-emoji-container {
+	position: absolute;
+	bottom: 100%;
+	right: 0;
+	margin-bottom: 8px;
+	z-index: 10001;
+	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.cnvrse-emoji-container emoji-picker {
+	--num-columns: 8;
+	--emoji-size: 1.2rem;
+	--background: #fff;
+}
+
+.cnvrse-input-container.cnvrse-has-emoji {
+	position: relative;
+}
+
+/* ========================================
+	Chat Widget Container
+	======================================== */
+#cnvrse-chat-widget {
+	position: fixed;
+	right: 20px;
+	bottom: 20px;
+	z-index: var(--cnvrse-z-index);
+	font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+#cnvrse-chat-widget * {
+	box-sizing: border-box;
+}
+
+/* ========================================
+	Chat Button
+	======================================== */
+
+/* Bounce-in animation for launcher appear */
+@keyframes cnvrse-bounce-in {
+	0% {
+		opacity: 0;
+		transform: scale(0.3);
+	}
+	50% {
+		opacity: 1;
+		transform: scale(1.05);
+	}
+	70% {
+		transform: scale(0.9);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+/* Pulse glow ring animation */
+@keyframes cnvrse-pulse-glow {
+	0%, 100% {
+		box-shadow: 0 4px 12px var(--cnvrse-shadow-lg), 0 0 0 0 rgba(100, 195, 6, 0);
+	}
+	50% {
+		box-shadow: 0 4px 12px var(--cnvrse-shadow-lg), 0 0 0 4px rgba(100, 195, 6, 0.4);
+	}
+}
+
+.cnvrse-launcher {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 50px;
+	height: 50px;
+	border: none;
+	border-radius: 50%;
+	background: linear-gradient(to bottom, var(--cnvrse-green-start) 0%, var(--cnvrse-green-end) 100%);
+	color: #fff;
+	cursor: pointer;
+	box-shadow: 0 4px 12px var(--cnvrse-shadow-lg);
+	outline: none;
+	/* Bounce-in on appear, then continuous pulse glow */
+	animation: cnvrse-bounce-in 0.75s ease both, cnvrse-pulse-glow 2s ease-in-out infinite 0.75s;
+}
+
+.cnvrse-launcher:hover {
+	background: linear-gradient(to bottom, var(--cnvrse-green-end) 0%, var(--cnvrse-green-start) 100%);
+	transform: scale(1.06);
+	box-shadow: 0 8px 24px rgba(0,0,0,0.2), 0 4px 8px rgba(0,0,0,0.1);
+	/* Pause pulse on hover */
+	animation-play-state: paused;
+}
+
+.cnvrse-launcher:active {
+	transform: scale(0.95);
+}
+
+.cnvrse-launcher svg {
+	width: 24px;
+	height: 24px;
+	transition: opacity 0.2s;
+}
+
+/* Unread Badge */
+.cnvrse-unread-badge {
+	position: absolute;
+	top: -5px;
+	right: -5px;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	height: 24px;
+	min-width: 24px;
+	padding: 0 6px;
+	border-radius: 12px;
+	background: #e74c3c;
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	box-shadow: 0 2px 4px rgb(0 0 0 / 20%);
+}
+
+/* ========================================
+	Proactive Teaser Card
+	======================================== */
+.cnvrse-teaser {
+	position: absolute;
+	right: 0;
+	bottom: 70px;
+	display: none;
+	width: 340px;
+	max-width: calc(100vw - 40px);
+	opacity: 0;
+	transform: translateY(20px);
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	pointer-events: none;
+}
+
+.cnvrse-teaser.cnvrse-teaser-visible {
+	display: block;
+	opacity: 1;
+	transform: translateY(0);
+	pointer-events: auto;
+}
+
+/* Close Button */
+.cnvrse-teaser-close {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 4px;
+	border: none;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--cnvrse-text-light);
+	opacity: 0;
+	transition: all 0.2s ease;
+	cursor: pointer;
+	outline: none;
+}
+
+.cnvrse-teaser-close:hover {
+	background: rgb(0 0 0 / 5%);
+	color: var(--cnvrse-text-dark);
+}
+
+.cnvrse-teaser:hover .cnvrse-teaser-close {
+	opacity: 1;
+}
+
+/* Header with Icon */
+.cnvrse-teaser-header {
+	display: flex;
+	padding: 16px;
+	border: 1px solid rgba(0, 0, 0, 0.08);
+	border-radius: 12px;
+	background: rgba(0, 0, 0, 0.65);
+	color: #fff;
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	margin-bottom: 12px;
+	gap: 12px;
+}
+
+.cnvrse-teaser-icon {
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	object-fit: cover;
+	flex-shrink: 0;
+}
+
+.cnvrse-teaser-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.cnvrse-teaser-greeting {
+	margin: 0 0 6px;
+	color: #fff;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.cnvrse-teaser-message {
+	margin: 0;
+	color: rgba(255, 255, 255, 0.85);
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+/* Buttons */
+.cnvrse-teaser-buttons {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 0;
+}
+
+.cnvrse-teaser-btn {
+	width: 100%;
+	padding: 12px 20px;
+	border: 1px solid rgba(0, 0, 0, 0.08);
+	border-radius: 100px;
+	background: rgba(0, 0, 0, 0.65);
+	color: #fff;
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	text-align: center;
+	transition: all 0.2s ease;
+	cursor: pointer;
+	outline: none;
+}
+
+.cnvrse-teaser-btn-primary {
+	color: #fff;
+}
+
+.cnvrse-teaser-btn-primary:hover {
+	background: rgba(0, 0, 0, 0.75);
+	transform: translateY(-1px);
+}
+
+.cnvrse-teaser-btn-secondary {
+	color: #fff;
+}
+
+.cnvrse-teaser-btn-secondary:hover {
+	background: rgba(0, 0, 0, 0.75);
+	transform: translateY(-1px);
+}
+
+.cnvrse-teaser-btn:active {
+	transform: translateY(0);
+}
+
+/* ========================================
+	Chat Window
+	======================================== */
+.cnvrse-window {
+	position: absolute;
+	right: 0;
+	bottom: 70px;
+	display: none;
+	flex-direction: column;
+	width: 380px;
+	height: 600px;
+	max-width: calc(100vw - 40px);
+	max-height: calc(100vh - 120px);
+	border-radius: 8px;
+	background: var(--cnvrse-bg-light);
+	opacity: 0;
+	transform: translateY(20px) scale(0.95);
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	box-shadow: 0 4px 20px var(--cnvrse-shadow-lg), 0 2px 8px var(--cnvrse-shadow);
+	overflow: hidden;
+}
+
+.cnvrse-window:not(.cnvrse-hidden) {
+	display: flex;
+	opacity: 1;
+	transform: translateY(0) scale(1);
+}
+
+/* ========================================
+	Chat Header
+	======================================== */
+.cnvrse-header {
+	display: flex;
+	align-items: center;
+	height: 55px;
+	padding: 0 16px;
+	background: linear-gradient(to bottom, var(--cnvrse-green-start) 0%, var(--cnvrse-green-end) 100%);
+	color: #fff;
+	gap: 12px;
+	flex-shrink: 0;
+}
+
+.cnvrse-header-icon {
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	object-fit: cover;
+	flex-shrink: 0;
+}
+
+.cnvrse-header-content {
+	flex: 1;
+	min-width: 0;
+}
+
+.cnvrse-title {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.cnvrse-subtitle {
+	margin: 2px 0 0;
+	font-size: 12px;
+	line-height: 1.2;
+	opacity: 0.9;
+}
+
+.cnvrse-close-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 0 0 0 12px;
+	padding: 4px;
+	border: none;
+	border-radius: 4px;
+	background: transparent;
+	color: #fff;
+	transition: background 0.2s;
+	cursor: pointer;
+	flex-shrink: 0;
+	outline: none;
+}
+
+.cnvrse-close-btn:hover {
+	background: rgb(255 255 255 / 20%);
+}
+
+.cnvrse-close-btn svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* ========================================
+	Messages Container
+	======================================== */
+.cnvrse-messages {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	padding: 16px 20px;
+	background: var(--cnvrse-bg-dark);
+	overflow-y: auto;
+	gap: 14px;
+}
+
+.cnvrse-messages::-webkit-scrollbar {
+	width: 6px;
+}
+
+.cnvrse-messages::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.cnvrse-messages::-webkit-scrollbar-thumb {
+	border-radius: 3px;
+	background: var(--cnvrse-border);
+}
+
+.cnvrse-messages::-webkit-scrollbar-thumb:hover {
+	background: #bdc3c7;
+}
+
+/* ========================================
+	Message Bubbles
+	======================================== */
+.cnvrse-message {
+	display: flex;
+	flex-direction: column;
+	width: fit-content;
+	max-width: 80%;
+	animation: cnvrse-message-in 0.3s ease-out;
+}
+
+@keyframes cnvrse-message-in {
+
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.cnvrse-message-visitor {
+	align-self: flex-end;
+}
+
+.cnvrse-message-admin {
+	align-self: flex-start;
+}
+
+.cnvrse-message-bubble {
+	padding: 12px 16px;
+	border-radius: 8px;
+	overflow-wrap: break-word;
+	word-break: break-word;
+
+	/* white-space: pre-wrap; */
+	line-height: 1.5;
+	text-align: left;
+}
+
+.cnvrse-message-visitor .cnvrse-message-bubble {
+	background: var(--cnvrse-bubble-visitor) !important;
+	color: #1a212b !important;
+	border-bottom-right-radius: 3px;
+	box-shadow: 0 1px 2px var(--cnvrse-shadow-sm);
+}
+
+.cnvrse-message-admin .cnvrse-message-bubble {
+	background: var(--cnvrse-bubble-admin) !important;
+	color: var(--cnvrse-text-dark) !important;
+	border-bottom-left-radius: 3px;
+	box-shadow: 0 1px 2px var(--cnvrse-shadow-sm);
+}
+
+.cnvrse-message-time {
+	margin-top: 4px;
+	padding: 0 4px;
+	color: var(--cnvrse-text-light);
+	font-size: 11px;
+}
+
+/* ========================================
+	Typing Indicator
+	======================================== */
+.cnvrse-typing {
+	display: flex;
+	width: fit-content;
+	padding: 10px 14px;
+	border-radius: 16px;
+	background: var(--cnvrse-bubble-admin);
+	gap: 5px;
+	align-self: flex-start;
+	box-shadow: 0 1px 2px var(--cnvrse-shadow-sm);
+}
+
+.cnvrse-typing-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--cnvrse-text-light);
+	animation: cnvrse-typing 1.4s infinite;
+}
+
+.cnvrse-typing-dot:nth-child(2) {
+	animation-delay: 0.2s;
+}
+
+.cnvrse-typing-dot:nth-child(3) {
+	animation-delay: 0.4s;
+}
+
+@keyframes cnvrse-typing {
+	0%, 60%, 100% {
+		opacity: 0.7;
+		transform: translateY(0);
+	}
+	30% {
+		opacity: 1;
+		transform: translateY(-4px);
+	}
+}
+
+/* ========================================
+	Input Area - Pill Design
+	======================================== */
+.cnvrse-input-container {
+	padding: 12px 16px 3px;
+	background: var(--cnvrse-bg-light);
+	border-top: 1px solid var(--cnvrse-border);
+	flex-shrink: 0;
+}
+
+/* Pill-shaped input wrapper */
+.cnvrse-input-wrapper {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	background: #f5f5f5;
+	border: 1px solid #e0e0e0;
+	border-radius: 24px;
+	padding: 4px 6px 4px 4px;
+	transition: border-color 0.2s;
+}
+
+.cnvrse-input-wrapper:focus-within {
+	border-color: var(--cnvrse-primary);
+}
+
+/* Icon buttons (attach, emoji) */
+.cnvrse-input-wrapper .cnvrse-icon-btn {
+	width: 36px;
+	height: 36px;
+	border: none;
+	background: transparent;
+	border-radius: 50%;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #999;
+	transition: color 0.2s;
+	flex-shrink: 0;
+	padding: 0;
+}
+
+.cnvrse-input-wrapper .cnvrse-icon-btn:hover {
+	color: var(--cnvrse-primary);
+}
+
+.cnvrse-input-wrapper .cnvrse-icon-btn svg {
+	width: 18px;
+	height: 18px;
+}
+
+/* Text input inside pill */
+.cnvrse-input-wrapper .cnvrse-input {
+	flex: 1;
+	border: none !important;
+	background: transparent !important;
+	font-size: 14px;
+	padding: 8px 4px;
+	outline: none !important;
+	min-width: 0;
+	max-height: 80px;
+	resize: none;
+	font-family: inherit;
+	color: var(--cnvrse-text-dark);
+	box-shadow: none !important;
+}
+
+.cnvrse-input-wrapper .cnvrse-input:focus {
+	border: none !important;
+	box-shadow: none !important;
+	outline: none !important;
+}
+
+.cnvrse-input-wrapper .cnvrse-input::placeholder {
+	color: #999;
+}
+
+/* Send button inside pill */
+.cnvrse-input-wrapper .cnvrse-send-btn {
+	width: 36px;
+	height: 36px;
+	border: none;
+	background: var(--cnvrse-primary);
+	border-radius: 50%;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #fff;
+	transition: background 0.2s, transform 0.1s;
+	flex-shrink: 0;
+	outline: none;
+	box-shadow: none;
+	padding: 0;
+}
+
+.cnvrse-input-wrapper .cnvrse-send-btn:hover {
+	background: var(--cnvrse-primary-hover);
+}
+
+.cnvrse-input-wrapper .cnvrse-send-btn:active {
+	transform: scale(0.95);
+}
+
+.cnvrse-input-wrapper .cnvrse-send-btn:disabled {
+	opacity: 0.5;
+	transform: none;
+	cursor: not-allowed;
+}
+
+.cnvrse-input-wrapper .cnvrse-send-btn svg {
+	width: 18px;
+	height: 18px;
+}
+
+/* Name Prompt */
+.cnvrse-name-prompt {
+	display: flex;
+	gap: 8px;
+}
+
+/* Legacy input styles (for name prompt form) */
+.cnvrse-input {
+	flex: 1;
+	max-height: 120px;
+	padding: 12px 16px;
+	border: 1px solid var(--cnvrse-border);
+	border-radius: 8px;
+	background: var(--cnvrse-bg-light);
+	color: var(--cnvrse-text-dark);
+	font-family: inherit;
+	font-size: 14px;
+	transition: all 0.2s ease;
+	resize: none;
+	outline: none;
+	overflow-y: auto;
+}
+
+.cnvrse-input:focus {
+	border-color: var(--cnvrse-border);
+	box-shadow: 0 0 0 3px rgb(100 195 6 / 15%);
+}
+
+.cnvrse-button {
+	padding: 12px 20px;
+	border: none;
+	border-radius: 8px;
+	background: var(--cnvrse-primary);
+	color: #fff;
+	font-family: inherit;
+	font-size: 15px;
+	font-weight: 500;
+	transition: all 0.2s ease;
+	cursor: pointer;
+	white-space: nowrap;
+	outline: none;
+}
+
+.cnvrse-button:hover {
+	background: var(--cnvrse-primary-hover);
+	transform: translateY(-1px);
+	box-shadow: 0 2px 8px var(--cnvrse-shadow);
+}
+
+.cnvrse-button:active {
+	transform: translateY(0);
+}
+
+/* Message Input (legacy form) */
+.cnvrse-form {
+	display: flex;
+	gap: 10px;
+	align-items: flex-end;
+}
+
+.cnvrse-input::-webkit-scrollbar {
+	width: 4px;
+}
+
+.cnvrse-input::-webkit-scrollbar-thumb {
+	border-radius: 2px;
+	background: var(--cnvrse-border);
+}
+
+/* Legacy send button (outside pill) */
+.cnvrse-send-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border: none;
+	border-radius: 50%;
+	background: var(--cnvrse-primary);
+	color: #fff;
+	transition: all 0.2s ease;
+	cursor: pointer;
+	flex-shrink: 0;
+	outline: none;
+	box-shadow: 0 2px 4px var(--cnvrse-shadow-sm);
+}
+
+.cnvrse-send-btn:hover {
+	background: var(--cnvrse-primary-hover);
+	transform: translateY(-1px);
+	box-shadow: 0 3px 8px var(--cnvrse-shadow);
+}
+
+.cnvrse-send-btn:active {
+	transform: translateY(0);
+	box-shadow: 0 1px 2px var(--cnvrse-shadow-sm);
+}
+
+.cnvrse-send-btn:disabled {
+	opacity: 0.5;
+	transform: none;
+	cursor: not-allowed;
+	box-shadow: 0 1px 2px var(--cnvrse-shadow-sm);
+}
+
+.cnvrse-send-btn svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* ========================================
+	Customer Support Form
+	======================================== */
+.cnvrse-customer-form-container {
+	display: none;
+	padding: 16px 20px;
+	animation: cnvrse-message-in 0.3s ease-out;
+}
+
+.cnvrse-customer-form {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 0 20px 20px;
+}
+
+.cnvrse-form-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.cnvrse-form-field label {
+	color: var(--cnvrse-text-dark);
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.cnvrse-form-field input {
+	padding: 12px 16px;
+	border: 1.5px solid var(--cnvrse-border);
+	border-radius: 8px;
+	background: var(--cnvrse-bg-light);
+	color: var(--cnvrse-text-dark);
+	font-family: inherit;
+	font-size: 15px;
+	transition: all 0.2s ease;
+	outline: none;
+}
+
+.cnvrse-form-field input:focus {
+	border-color: var(--cnvrse-primary);
+	box-shadow: 0 0 0 3px rgb(0 120 185 / 8%);
+}
+
+.cnvrse-customer-submit {
+	margin-top: 6px;
+	padding: 12px 20px;
+	border: none;
+	border-radius: 8px;
+	background: var(--cnvrse-primary);
+	color: #fff;
+	font-family: inherit;
+	font-size: 15px;
+	font-weight: 500;
+	transition: all 0.2s ease;
+	cursor: pointer;
+	outline: none;
+	box-shadow: 0 2px 4px var(--cnvrse-shadow-sm);
+}
+
+.cnvrse-customer-submit:hover {
+	background: var(--cnvrse-primary-hover);
+	transform: translateY(-1px);
+	box-shadow: 0 3px 8px var(--cnvrse-shadow);
+}
+
+.cnvrse-customer-submit:active {
+	transform: translateY(0);
+	box-shadow: 0 1px 2px var(--cnvrse-shadow-sm);
+}
+
+.cnvrse-customer-submit:disabled {
+	opacity: 0.5;
+	transform: none;
+	cursor: not-allowed;
+}
+
+/* ========================================
+	Footer - Powered by
+	======================================== */
+.cnvrse-footer {
+	padding: 2px 16px 5px;
+	background: var(--cnvrse-bg-light);
+	text-align: center;
+	flex-shrink: 0;
+}
+
+.cnvrse-footer a {
+	color: #999;
+	font-size: 11px;
+	text-decoration: none;
+	transition: color 0.2s ease;
+}
+
+.cnvrse-footer a:hover {
+	color: #666;
+}
+
+.cnvrse-footer-branding {
+	color: #9ca3af;
+	font-size: 10px;
+}
+
+/* ========================================
+	Mobile Responsive
+	======================================== */
+@media (width <= 480px) {
+
+	#cnvrse-chat-widget {
+		right: 20px;
+		bottom: 20px;
+		left: 20px;
+	}
+
+	.cnvrse-window {
+		right: 0;
+		bottom: 70px;
+		left: 0;
+		width: 100%;
+		height: calc(100vh - 80px);
+		max-width: 100%;
+		max-height: calc(100vh - 80px);
+		border-radius: 8px 8px 0 0;
+	}
+
+	.cnvrse-message {
+		max-width: 90%;
+	}
+
+	.cnvrse-input-container {
+		padding: 12px 16px 3px;
+	}
+}
+
+/* ========================================
+	Print Styles
+	======================================== */
+@media print {
+
+	#cnvrse-chat-widget {
+		display: none !important;
+	}
+}
+
+/* ========================================
+	Accessibility
+	======================================== */
+.cnvrse-chat-button:focus-visible,
+.cnvrse-close-button:focus-visible,
+.cnvrse-input:focus-visible,
+.cnvrse-textarea:focus-visible,
+.cnvrse-button:focus-visible,
+.cnvrse-send-btn:focus-visible {
+	outline: 2px solid var(--cnvrse-primary);
+	outline-offset: 2px;
+}
+
+/* Reduced Motion - commented out to allow launcher animations
+@media (prefers-reduced-motion: reduce) {
+
+	.cnvrse-chat-button,
+	.cnvrse-chat-window,
+	.cnvrse-message,
+	.cnvrse-typing-dot {
+		transition: none;
+		animation: none;
+	}
+}
+*/
